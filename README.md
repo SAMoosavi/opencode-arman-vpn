@@ -1,63 +1,73 @@
-# Arman VPN for OpenCode
+# OpenCode Auto Resume
 
-Add a `/vpn` command to OpenCode that switches the Arman VPN location through the running Arman VPN app's local dashboard API, and log the Arman VPN location list when a free-model/provider limit failure happens. Switching stays manual: the plugin only logs, it does not change the VPN automatically.
+OpenCode plugin (`auto-resume`) that watches for retryable session failures and sends `continue` to the same session after an exponential backoff.
+
+Retryable failures:
+
+- HTTP `429`
+- `provider.*-limit` errors (for example `provider.free-limit`)
+- Network errors matching `ECONNRESET`, `ETIMEDOUT`, or `socket hang up`
+
+Backoff starts at 60 seconds, doubles each attempt, and caps at 15 minutes. The plugin reconnects its event watcher after 5 seconds if the subscription drops. It does not change your IP or VPN location.
 
 ## Install
 
-Requires **OpenCode V2** and a running **Arman VPN** app with its dashboard enabled on `127.0.0.1:10820` (the default).
+Requires **OpenCode V2**.
+
+From GitHub:
 
 ```sh
 opencode plugin add github:SAMoosavi/opencode-arman-vpn
 opencode plugin list
 ```
 
-## Usage
+From a local clone:
 
-In any OpenCode session:
-
-```text
-/vpn germany       switch by country name or code (also /vpn de)
-/vpn auto          let Arman VPN pick the recommended location
-/vpn fastest       let Arman VPN pick the fastest location
-/vpn list          show available locations and the current one
-/vpn cycle         test every location (set each, wait 100 ms), then restore the current one
+```sh
+git clone git@github.com:SAMoosavi/opencode-arman-vpn.git
+opencode plugin add /path/to/opencode-arman-vpn
 ```
 
-There is also a `/resume` command that sends `continue` (or `/resume <text>`) as a normal prompt to the current session.
-
-The result appears in the transcript. Switching restarts the Arman proxy, as it does from the dashboard. The plugin reads the local API token from `~/.local/share/arman-vpn/local-api.token` (or `$XDG_DATA_HOME/arman-vpn/local-api.token`) when present.
-
-If Arman VPN listens somewhere else, set the `url` option in your `opencode.jsonc`:
+Or add it manually in `~/.config/opencode/opencode.json`:
 
 ```jsonc
 {
   "plugins": [
-    {
-      "package": "github:SAMoosavi/opencode-arman-vpn",
-      "options": { "url": "http://127.0.0.1:10820" }
-    }
+    "/path/to/opencode-arman-vpn"
   ]
 }
 ```
 
-## Limit logging
+Reload OpenCode after installing:
 
-The plugin subscribes to `session.execution.failed`. On a provider limit failure (`provider.*-limit`, such as `provider.free-limit`, or HTTP `429`) it fetches the current Arman VPN locations and writes them to:
+```sh
+opencode reload
+# or
+opencode service restart
+```
+
+Check that the plugin loaded:
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+# GET http://127.0.0.1:4096/api/plugin should include id "auto-resume"
+```
+
+## Logs
+
+The plugin writes to the OpenCode server log:
 
 ```text
-${XDG_STATE_HOME:-~/.local/state}/opencode/limit-events.jsonl
+[auto-resume] Automatic recovery enabled
+[auto-resume] Failure detected: ...
+[auto-resume] Retry 1 in 60s
+[auto-resume] Continue submitted
 ```
-
-One JSON object per line:
-
-```json
-{"time":"2026-12-22T06:43:40.737Z","sessionID":"ses_...","current":"DE","locations":[{"code":"DE","name":"Germany","city":"Germany"}]}
-```
-
-The `isLimitError(error)` helper in `index.ts` does the matching.
 
 ## Uninstall
 
 ```sh
 opencode plugin remove github:SAMoosavi/opencode-arman-vpn
 ```
+
+Or remove its entry from `plugins` in `~/.config/opencode/opencode.json` and restart OpenCode.

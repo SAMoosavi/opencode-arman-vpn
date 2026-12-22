@@ -1,8 +1,8 @@
 {
   "name": "opencode-arman-vpn",
-  "version": "0.2.0",
-  "description": "Add a /vpn command to OpenCode that switches the Arman VPN location, and log free-model limit failures.",
-  "keywords": ["opencode", "opencode-plugin", "vpn", "arman-vpn"],
+  "version": "0.3.0",
+  "description": "OpenCode plugin that retries retryable session failures by sending continue after an exponential backoff.",
+  "keywords": ["opencode", "opencode-plugin", "auto-resume"],
   "type": "module",
   "exports": {
     ".": "./index.ts"
