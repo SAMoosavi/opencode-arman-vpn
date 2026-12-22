@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin"
 import { appendFile, mkdir, readFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
+import { setTimeout as delay } from "node:timers/promises"
 
 const id = "arman-vpn"
 const command = "vpn"
@@ -106,7 +107,7 @@ export default Plugin.define({
     await ctx.command.transform((editor) => {
       editor.add({
         name: command,
-        description: "Switch Arman VPN location: /vpn <country>, /vpn auto, /vpn fastest, or /vpn list",
+        description: "Switch Arman VPN location: /vpn <country>, /vpn auto, /vpn fastest, /vpn list, or /vpn cycle",
         execute: async ({ sessionID, prompt }) => {
           const setLocation = (country: string) =>
             api("/api/location", {
@@ -127,6 +128,22 @@ export default Plugin.define({
 
             if (!arg || arg.toLowerCase() === "list") {
               text = locationList(locations, current)
+            } else if (arg.toLowerCase() === "cycle") {
+              const targets = locations.filter((loc) => loc.code !== "REC")
+              const results: string[] = []
+              for (const loc of targets) {
+                try {
+                  await setLocation(loc.code)
+                  results.push(`${loc.code}  ${loc.name}  ok`)
+                } catch (error) {
+                  const message = error instanceof Error ? error.message : String(error)
+                  results.push(`${loc.code}  ${loc.name}  failed: ${message}`)
+                }
+                await delay(100)
+              }
+              if (current) await setLocation(current).catch(() => {})
+              const restored = current ? ` Restored ${current}.` : ""
+              text = `Cycled ${targets.length} locations (100 ms each):\n${results.join("\n")}\n${restored}`.trimEnd()
             } else if (arg.toLowerCase() === "auto" || arg.toLowerCase() === "recommended") {
               await setLocation("")
               text = "Arman VPN location set to Auto (recommended). The proxy restarts."
