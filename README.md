@@ -23,6 +23,8 @@ In any OpenCode session:
 /vpn cycle         test every location (set each, wait 100 ms), then restore the current one
 ```
 
+There is also a `/resume` command that sends `continue` (or `/resume <text>`) as a normal prompt to the current session.
+
 The result appears in the transcript. Switching restarts the Arman proxy, as it does from the dashboard. The plugin reads the local API token from `~/.local/share/arman-vpn/local-api.token` (or `$XDG_DATA_HOME/arman-vpn/local-api.token`) when present.
 
 If Arman VPN listens somewhere else, set the `url` option in your `opencode.jsonc`:

@@ -106,6 +106,13 @@ export default Plugin.define({
 
     await ctx.command.transform((editor) => {
       editor.add({
+        name: "resume",
+        description: "Send continue to the current session",
+        execute: async ({ sessionID, prompt }) => {
+          await ctx.session.prompt({ sessionID, text: prompt.text.trim() || "continue" })
+        },
+      })
+      editor.add({
         name: command,
         description: "Switch Arman VPN location: /vpn <country>, /vpn auto, /vpn fastest, /vpn list, or /vpn cycle",
         execute: async ({ sessionID, prompt }) => {
