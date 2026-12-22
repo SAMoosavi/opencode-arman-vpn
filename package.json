@@ -1,13 +1,13 @@
 {
   "name": "opencode-arman-vpn",
-  "version": "0.1.0",
-  "description": "Add a /vpn command to OpenCode that switches the Arman VPN location through its local dashboard API.",
+  "version": "0.2.0",
+  "description": "Add a /vpn command to OpenCode that switches the Arman VPN location, and log free-model limit failures.",
   "keywords": ["opencode", "opencode-plugin", "vpn", "arman-vpn"],
   "type": "module",
   "exports": {
     ".": "./index.ts"
   },
-  "files": ["index.ts", "vpn.mjs"],
+  "files": ["index.ts"],
   "dependencies": {
     "@opencode/plugin": "2.6.6"
   }

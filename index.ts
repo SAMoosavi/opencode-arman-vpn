@@ -1,14 +1,27 @@
 import { Plugin } from "@opencode/plugin"
-import { readFile } from "node:fs/promises"
+import { appendFile, mkdir, readFile } from "node:fs/promises"
 import { homedir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 
 const id = "arman-vpn"
 const command = "vpn"
 const defaultURL = "http://127.0.0.1:10820"
 const dataDir = join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "arman-vpn")
+const logFile = join(
+  process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state"),
+  "opencode",
+  "limit-events.jsonl",
+)
 
 type Location = { code: string; name: string; city: string }
+type Failure = { type: string; message: string; status?: number }
+
+export function isLimitError(error: Failure) {
+  return (
+    (error.type.startsWith("provider.") && error.type.endsWith("-limit")) ||
+    error.status === 429
+  )
+}
 
 function createApi(base: string) {
   return async (path: string, init?: RequestInit) => {
@@ -47,6 +60,32 @@ export default Plugin.define({
   async setup(ctx) {
     const base = typeof ctx.options.url === "string" && ctx.options.url ? ctx.options.url.replace(/\/+$/, "") : defaultURL
     const api = createApi(base)
+    const lifetime = new AbortController()
+
+    const watch = async () => {
+      for await (const event of ctx.event.subscribe({
+        signal: lifetime.signal,
+        types: ["session.execution.failed"],
+      })) {
+        const { sessionID, error } = event.data
+        if (!isLimitError(error)) continue
+
+        const entry = {
+          time: new Date(event.created).toISOString(),
+          sessionID,
+          type: error.type,
+          status: error.status,
+          message: error.message,
+        }
+        console.log(`[${id}]`, JSON.stringify(entry))
+        await mkdir(dirname(logFile), { recursive: true })
+        await appendFile(logFile, `${JSON.stringify(entry)}\n`)
+      }
+    }
+
+    void watch().catch((error) => {
+      if (!lifetime.signal.aborted) console.warn(`[${id}] Event subscription ended:`, error)
+    })
 
     await ctx.command.transform((editor) => {
       editor.add({
@@ -101,5 +140,7 @@ export default Plugin.define({
         },
       })
     })
+
+    return () => lifetime.abort()
   },
 })
