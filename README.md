@@ -1,6 +1,6 @@
 # Arman VPN for OpenCode
 
-Add a `/vpn` command to OpenCode that switches the Arman VPN location through the running Arman VPN app's local dashboard API, and log free-model/provider limit failures to a JSONL file. Switching stays manual: the plugin only logs limit errors, it does not change the VPN automatically.
+Add a `/vpn` command to OpenCode that switches the Arman VPN location through the running Arman VPN app's local dashboard API, and log the Arman VPN location list when a free-model/provider limit failure happens. Switching stays manual: the plugin only logs, it does not change the VPN automatically.
 
 ## Install
 
@@ -39,7 +39,7 @@ If Arman VPN listens somewhere else, set the `url` option in your `opencode.json
 
 ## Limit logging
 
-The plugin subscribes to `session.execution.failed` and logs provider limit failures (`provider.*-limit`, such as `provider.free-limit`, and HTTP `429`) to:
+The plugin subscribes to `session.execution.failed`. On a provider limit failure (`provider.*-limit`, such as `provider.free-limit`, or HTTP `429`) it fetches the current Arman VPN locations and writes them to:
 
 ```text
 ${XDG_STATE_HOME:-~/.local/state}/opencode/limit-events.jsonl
@@ -48,7 +48,7 @@ ${XDG_STATE_HOME:-~/.local/state}/opencode/limit-events.jsonl
 One JSON object per line:
 
 ```json
-{"time":"2026-12-22T06:43:40.737Z","sessionID":"ses_...","type":"provider.free-limit","status":402,"message":"..."}
+{"time":"2026-12-22T06:43:40.737Z","sessionID":"ses_...","current":"DE","locations":[{"code":"DE","name":"Germany","city":"Germany"}]}
 ```
 
 The `isLimitError(error)` helper in `index.ts` does the matching.

@@ -67,15 +67,31 @@ export default Plugin.define({
         signal: lifetime.signal,
         types: ["session.execution.failed"],
       })) {
-        const { sessionID, error } = event.data
-        if (!isLimitError(error)) continue
+        const { sessionID } = event.data
+        if (!isLimitError(event.data.error)) continue
 
-        const entry = {
-          time: new Date(event.created).toISOString(),
-          sessionID,
-          type: error.type,
-          status: error.status,
-          message: error.message,
+        let entry
+        try {
+          const [locationsData, settingsData] = await Promise.all([
+            api("/api/locations"),
+            api("/api/settings"),
+          ])
+          entry = {
+            time: new Date(event.created).toISOString(),
+            sessionID,
+            current: settingsData.config?.proxy?.country ?? "",
+            locations: ((locationsData.locations ?? []) as Location[]).map(({ code, name, city }) => ({
+              code,
+              name,
+              city,
+            })),
+          }
+        } catch (error) {
+          entry = {
+            time: new Date(event.created).toISOString(),
+            sessionID,
+            error: error instanceof Error ? error.message : String(error),
+          }
         }
         console.log(`[${id}]`, JSON.stringify(entry))
         await mkdir(dirname(logFile), { recursive: true })
