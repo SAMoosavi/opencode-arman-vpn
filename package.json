@@ -1,7 +1,7 @@
 {
   "name": "opencode-arman-vpn",
   "version": "0.3.0",
-  "description": "OpenCode plugin that retries retryable session failures by sending continue after an exponential backoff.",
+  "description": "OpenCode plugin that retries retryable session failures by switching the Arman VPN location and sending continue after an exponential backoff.",
   "keywords": ["opencode", "opencode-plugin", "auto-resume"],
   "type": "module",
   "exports": {
